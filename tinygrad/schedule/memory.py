@@ -57,7 +57,8 @@ def memory_plan_rewrite(linear:UOp, held_bufs:set[UOp]|None=None) -> UOp:
   replace_map:dict[UOp, UOp] = {}
   for buf_uop, offset in offsets.items():
     assert offset % buf_uop.dtype.itemsize == 0, f"offset {offset} not aligned to {buf_uop.dtype.itemsize}"
-    replace_map[buf_uop] = UOp(Ops.BUFFER_VIEW, buf_uop.dtype, (arenas[_key(buf_uop)],), (buf_uop.arg, offset // buf_uop.dtype.itemsize))
+    replace_map[buf_uop] = UOp(Ops.BUFFER_VIEW, buf_uop.dtype,
+                               (arenas[_key(buf_uop)], UOp.const(dtypes.weakint, offset // buf_uop.dtype.itemsize)), buf_uop.arg)
 
   if DEBUG >= 1 and (omem:=sum(nbytes.values()) / 1e6) != (nmem:=sum(arena_sizes.values()) / 1e6):
     print(f"memory reduced from {omem:.2f} MB -> {nmem:.2f} MB, {len(first_appearance)} -> {len(arenas)} bufs")
